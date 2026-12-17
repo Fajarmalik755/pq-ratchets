@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 46,766 gas via SWAR range checks, carry-free SWAR difference, and packed fused s2 residue reduction",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 46,766 worst-case Prague EVM execution gas with 714 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 5,856 gas (-11.13%, 1.95x the 3,000-gas min_step_delta) below the live 52,622-gas frontier (PR #855) and 255,046 gas (-84.50%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "s2-delta variant of the credited 52,622-gas frontier artifact (PR #855): the prologue, 16-lane SWAR range checks ((x + 0x4fffslots) | x) for s1/hashed (deferred revert) and s2 (out-of-range flag), carry-free SWAR difference D = (hashed + 0x3001slots) - s1, the full d-lane MOD + gt/mul-select centering reduction, 0x1e-aligned memory-window extraction, loop tail, and final bound check are byte-for-byte the frontier structure. The single delta is in the s2 reduction: instead of per-lane gt/mul-select centering c = lane - q*(lane > 6144) (20 gas after extraction), the fused centered residue r = (lane + 6144) % q is computed for all 16 lanes at once as u = P + 0x1800slots - 12289 * (((P + 0x67ffslots) >> 15) & 0x0001slots), where the per-slot bit-15 test fires exactly when lane > 6144 for in-range lanes (lane + 26623 >= 32768 iff lane >= 6145, with no cross-slot carry since lane + 26623 <= 38911 < 65536), so u equals (lane + 6144) % q slot-wise; each lane then squares (6144 - r) from the memory window, which equals the centered square because (6144 - r)^2 = (r - 6144)^2 and r - 6144 is the centered representative. For out-of-range s2 lanes the packed residue may be garbage, which is unobservable because the s2 out-of-range flag forces a false return regardless of the accumulated norm. This saves 183 gas per 16-lane word (5,856 total) over the frontier s2 path. No packed pair-square or cross-lane multiplier is introduced; squares stay scalar per lane. The success path is fully data-independent, so worst-case gas equals the measured frame gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference D = (ch + Q16) - s1 with single-MOD reduction, 0x1e-aligned memory-window lane extraction). This s2-delta variant keeps that structure byte-for-byte outside the s2 reduction and computes the fused s2 residue (lane + 6144) % q packed across all 16 lanes, cutting 5,856 gas (-11.13%) at 714 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Earlier credited incumbent at 72,404 gas, superseded by PR #855."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via SWAR range checks, carry-free SWAR difference, and packed fused residue lane reduction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks and carry-free SWAR difference",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 52,622-gas frontier beaten by 5,856 gas (-11.13%) via the packed fused s2 residue reduction.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-17)."
+      }
+    ],
+    "discovery_basis": "Checked the live MuncleUscles/pq-ratchets frontier on 2026-12-17: PR #855 credited at 52,622 gas sets the rung to beat by at least 3,000 gas (<= 49,622). This variant is an s2-only delta modification of that credited artifact's structure, with the d-lane reduction left byte-identical."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-46766.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-46766.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 714-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 46,766 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2412EE5A9d0defd121EBfaC87E0aD45E04a10272",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the s2-delta SWAR variant (packed fused s2 residue reduction on the credited 52,622-gas structure, d-lane path byte-identical) achieving 46,766 worst-case Prague gas in 714 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
