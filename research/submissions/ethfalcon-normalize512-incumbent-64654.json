@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 64,654 gas via incumbent memory-window pipeline with carry-form SWAR s2 range test",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization executes in 64,654 worst-case Prague EVM execution gas with 828 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte cap, solc 0.8.37+commit.f401782d).",
+  "novelty": "Delta-minimum derivative of the credited 72,404-gas memwindow incumbent (PR #219): identical rolled-loop memory-window structure, batched scalar s2 centering and GT/MUL/ADD mul-select centering; the s2 range test uses the same carry-form SWAR F(w) = w | (w + 0x4fffslots) already used for s1/hashed, accumulated into a separate s2bad mask (bit15 per 16-bit slot); s2 out-of-range returns false while s1/hashed out-of-range reverts via bad. Final norm test LT(norm,34034727); direct Hmask/qneg constants.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas. This diagnostic derivative differs only in the s2 range-test opcode form."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via delta-minimum optimization of the credited memwindow incumbent.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 4,256 gas (-5.88%) via delta-minimum word-wise q-s1 and GT range test on its own memory-window pipeline.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-09)."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged and open PRs on research and the ethpq.org/research frontier on 2026-12-17 (live incumbent PR #219 at 72,404 gas; lower open PRs lack passing hosted preflight/credit); no verified submission beats 72,404 gas with a delta-minimum derivative of the credited incumbent's memory-window pipeline."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-incumbent-64654.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-incumbent-64654.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97).",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2412EE5A9d0defd121EBfaC87E0aD45E04a10272",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Delta-minimum derivative of the credited memwindow incumbent with carry-form SWAR s2 range test into a separate s2bad mask, 64,654 gas."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
