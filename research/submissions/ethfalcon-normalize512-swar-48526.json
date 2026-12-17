@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 48,526 gas via SWAR range checks, carry-free SWAR difference, and merged MOD-centering d-lane reduction",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 48,526 worst-case Prague EVM execution gas with 636 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,096 gas (-7.78%, 1.37x the 3,000-gas min_step_delta) below the live 52,622-gas frontier (PR #855) and 253,286 gas (-83.92%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Delta-minimum variant of the credited 52,622-gas frontier artifact (PR #855), keeping its proof structure intact: 16-lane SWAR range checks ((x + 0x4fffslots) | x) for s1/hashed (deferred revert) and s2 (out-of-range flag), carry-free SWAR difference D = (hashed + 0x3001slots) - s1, 0x1e-aligned zero-padded memory-window lane extraction, scalar per-lane squares. The single delta is in the d-lane reduction: instead of v = L % q followed by gt/mul-select centering c = v - q*(v > 6144) (28 gas), the lane computes r = (L + 6144) % q and squares (6144 - r), which equals the centered square because (6144 - r)^2 = (r - 6144)^2 and r - 6144 is exactly the centered representative of L mod q (20 gas). This saves 8 gas on each of the 512 d-lanes (4,096 total); the s2 path, range checks, loop, and final bound check are byte-for-byte the frontier structure. No packed pair-square or cross-lane multiplier is introduced. The success path is fully data-independent, so worst-case gas equals the measured frame gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+      "relationship": "Live credited frontier for ethfalcon-normalize512-evm at 52,622 gas (16-lane SWAR range checks, carry-free SWAR difference D = (ch + Q16) - s1 with single-MOD reduction, 0x1e-aligned memory-window lane extraction). This delta-minimum variant keeps that structure and merges the d-lane MOD and centering into (6144 - ((L + 6144) % q))^2, cutting 4,096 gas (-7.78%) at 636 bytes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Earlier credited incumbent at 72,404 gas, superseded by PR #855."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via SWAR range checks, carry-free SWAR difference, and merged MOD-centering lane reduction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/855",
+        "title": "ethfalcon-normalize512-evm: 52,622 gas via 16-lane SWAR range checks and carry-free SWAR difference",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Live 52,622-gas frontier beaten by 4,096 gas (-7.78%) via the merged MOD-centering d-lane reduction (6144 - ((L + 6144) % q))^2.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-17)."
+      }
+    ],
+    "discovery_basis": "Checked the live MuncleUscles/pq-ratchets frontier on 2026-12-17: PR #855 credited at 52,622 gas sets the rung to beat by at least 3,000 gas (<= 49,622). This variant is a delta-minimum modification of that credited artifact's structure."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-swar-48526.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-swar-48526.json with the pinned evm-equivalence-v1 checker to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 636-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 48,526 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2412EE5A9d0defd121EBfaC87E0aD45E04a10272",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the delta-minimum SWAR variant (merged MOD-centering d-lane reduction on the credited 52,622-gas structure) achieving 48,526 worst-case Prague gas in 636 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
