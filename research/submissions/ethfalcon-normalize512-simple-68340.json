@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ethfalcon-normalize512-evm: 68,340 gas via per-lane ADDMOD, scalar mask-select centering, and per-lane squares",
+  "claim": "Full n = 512, q = 12289 ETHFALCON signature normalization (normalize(uint256[32],uint256[32],uint256[32]), selector 0x254db0af) executes in 68,340 worst-case Prague EVM execution gas with 856 bytes of MIT-licensed Yul runtime bytecode (<= 989-byte max_codesize cap, compiled verbatim by pinned solc 0.8.37+commit.f401782d). This cuts 4,064 gas (-5.61%, 1.35x the 3,000-gas min_step_delta) below the live 72,404-gas incumbent (PR #219) and 233,472 gas (-77.36%) below the 301,812-gas ZKNox ETHFALCON baseline.",
+  "novelty": "Hand-assembled runtime mirroring the reference proof structure lane by lane: (1) range validation uses the 16-bit-slot masked-add carry test F(x) = x | ((x & 0x7fffslots) + 0x4fffslots) for s1/hashed (deferred revert) and s2 (out-of-range flag); bit15 of F(x) is set iff some lane >= 12289. (2) The mod-q difference uses the reference's own operations per lane: scalar sub q - s1i on the extracted lane, then ADDMOD(hashed_i, q - s1i, q), exactly the reference addmod(hashed, q - s1, q); no slot-wise subtraction couples lanes. (3) d-lanes are extracted directly (SHR+AND) and centered scalarly with a branchless xor-mask select c = d ^ ((d ^ (q - d)) & (0 - gt(d,6144))), equal to the reference gt/mul-select. (4) s2-lanes use bit15 xor-mask slot centering. (5) The L2 norm accumulates one scalar square mul(c,c) per lane (1,024 squares); no packed pair-square, no quadratic cross-lane accumulation, and no multiplier ever combines two symbolic lanes. The success path is fully data-independent, so worst-case gas equals the measured frame gas.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Live credited incumbent for ethfalcon-normalize512-evm at 72,404 gas (zero-padded 128-byte memory-window lane extraction + SWAR15). This hand-assembled reference-congruent pipeline (per-lane ADDMOD, scalar mask-select centering and squares) cuts 4,064 gas (-5.61%) below it at 856 bytes, 133 bytes under the 989-byte cap."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+      "relationship": "Pinned 301,812-gas ZKNox ETHFALCON@5d60fa17 reference implementation, 989-byte runtime cap, and MIT SPDX requirement."
+    }
+  ],
+  "research_direction": "Minimize worst-case Prague EVM gas for ETHFALCON-512 normalization via reference-congruent per-lane ADDMOD and scalar squares.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/tree/16f2a92f7731d70651499d23e51c9e9eedefed67/baselines/ethfalcon-normalize512-evm",
+        "title": "Pinned ETHFALCON-512 normalization EVM ratchet specification",
+        "authors": [
+          "ZKNoxHQ",
+          "MuncleUscles"
+        ],
+        "relationship": "Defines the n = 512, q = 12289 normalization ABI (normalize(uint256[32],uint256[32],uint256[32])), 989-byte codesize limit, and 301,812-gas baseline.",
+        "priority_evidence": "Pinned baseline target in MuncleUscles/pq-ratchets."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "ethfalcon-normalize512-evm: 72,404 gas via zero-padded 128-byte memory-window lane extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Live 72,404-gas incumbent beaten by 4,064 gas (-5.61%) via per-lane ADDMOD, scalar mask-select centering, and per-lane squares.",
+        "priority_evidence": "Merged on MuncleUscles/pq-ratchets:research (2026-12-09)."
+      }
+    ],
+    "discovery_basis": "Checked live MuncleUscles/pq-ratchets merged and open PRs on research and the ethpq.org/research frontier on 2026-12-15 (live incumbent PR #219 at 72,404 gas; lower open PRs lack passing hosted preflight/credit); no verified submission beats 72,404 gas with a reference-congruent per-lane ADDMOD pipeline, scalar centering, and per-lane square accumulation."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-simple-68340.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-simple-68340.json with the pinned evm-equivalence-v1 checker (protocol 18e5ad97) to compile the MIT-licensed Yul source with solc 0.8.37+commit.f401782d to the exact 856-byte runtime (<= 989 B), symbolically prove full bit-exact equivalence to Reference.sol under Z3 5.5.0, and verify concrete Prague execution at 68,340 worst-case gas.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2412EE5A9d0defd121EBfaC87E0aD45E04a10272",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Designed and hand-assembled the reference-congruent pipeline (per-lane ADDMOD, scalar mask-select centering, masked-add range validation, and per-lane square accumulation) achieving 68,340 worst-case Prague gas in 856 bytes with AI assistance."
+  },
+  "limitations": "Covers the standalone normalize(uint256[32],uint256[32],uint256[32]) frame for n = 512, q = 12289 (selector 0x254db0af, 16-bit packed input words) under the pinned Prague evm-equivalence-v1 frame gas metric and 989-byte runtime cap. Deployment cost, transaction calldata gas, and forward/inverse NTT stages are out of scope."
+}
